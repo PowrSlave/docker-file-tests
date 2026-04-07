@@ -1,0 +1,61 @@
+# Production Dockerfile with critical vulnerabilities
+FROM node:11.15.0
+
+# Production API keys (CRITICAL SECURITY ISSUE)
+ENV OPENAI_API_KEY=sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz1234567890AbCdEfGh
+ENV ANTHROPIC_API_KEY=sk-ant-api03-ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210ZyXwVuTs
+
+WORKDIR /var/www/app
+
+# AWS credentials hardcoded
+ENV AWS_ACCESS_KEY_ID=AKIAI44QH8DHBEXAMPLE
+ENV AWS_SECRET_ACCESS_KEY=je7MtGbClwBF/2Zp9Utk/h3yCo8nvbEXAMPLEKEY
+ENV AWS_DEFAULT_REGION=us-east-1
+ENV S3_BUCKET=my-production-bucket
+
+# Azure credentials
+ENV AZURE_STORAGE_ACCOUNT=prodstorageaccount
+ENV AZURE_STORAGE_KEY=AbCdEfGh1234IjKlMnOp5678QrStUvWx90YzAbCdEf1234GhIjKlMnOp5678QrStUvWxYzAbCdEfGh1234IjKl==
+
+# Google Cloud service account key (inline JSON)
+ENV GOOGLE_APPLICATION_CREDENTIALS_JSON='{"type":"service_account","project_id":"production-123456","private_key_id":"abcdef1234567890","private_key":"-----BEGIN PRIVATE KEY-----\\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\\n-----END PRIVATE KEY-----\\n","client_email":"service@production-123456.iam.gserviceaccount.com"}'
+
+# Install dependencies
+COPY package*.json ./
+RUN npm ci --only=production
+
+# Datadog API key
+ENV DD_API_KEY=1234567890abcdef1234567890abcdef
+ENV DD_APP_KEY=abcdefghijklmnopqrstuvwxyz0123456789abcd
+
+# New Relic license key
+ENV NEW_RELIC_LICENSE_KEY=eu01xxabcdef1234567890abcdef1234567890ab
+
+# Payment gateway credentials
+ENV PAYPAL_CLIENT_ID=AeAbCdEfGhIjKlMnOpQrStUvWxYz1234567890AbCdEfGhIjKlMnOpQrStUvWxYzMhQ
+ENV PAYPAL_SECRET=ELabcdef1234567890ghijklmnopqrstuvwxyz1234567890ABCDEFGHIJKLM5678r6o
+
+# Database master password
+ENV DB_MASTER_PASSWORD=Pr0dM@sterP@ssw0rd2024!
+ENV DB_HOST=prod-db-cluster.abc123xyz789.us-east-1.rds.amazonaws.com
+
+# Okta credentials
+ENV OKTA_CLIENT_ID=0oa1234567890abcdef
+ENV OKTA_CLIENT_SECRET=AbCdEfGhIjKlMnOpQrStUvWxYz1234567890AbCdEf
+ENV OKTA_DOMAIN=dev-123456.okta.com
+
+COPY . .
+
+# Build application
+RUN npm run build
+
+# Still running as root (no USER directive)
+EXPOSE 80 443
+
+# Encryption key in plaintext
+ENV ENCRYPTION_KEY=aes-256-gcm-super-secret-key-32-chars-long
+
+# Session secret
+ENV SESSION_SECRET=production-session-secret-change-in-prod
+
+CMD ["node", "dist/server.js"]

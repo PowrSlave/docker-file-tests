@@ -1,0 +1,50 @@
+# Development Docker with vulnerabilities
+FROM node:14.15.0
+
+# Development secrets (still bad to hardcode)
+ENV NODE_ENV=development
+ENV DEBUG=true
+ENV GITHUB_TOKEN=ghp_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789
+ENV GITLAB_TOKEN=glpat-Zy9X8w7V6u5T4s3R2q1P
+
+WORKDIR /usr/src/app
+
+# NPM token exposed
+RUN echo "//registry.npmjs.org/:_authToken=npm_AbCdEfGh1234567890IjKlMnOp5678QrStUvWxYz" > ~/.npmrc
+
+# Redis connection string with password
+ENV REDIS_URL=redis://:MyRedisP@ssw0rd@redis.dev.local:6379/0
+
+# JWT signing keys
+ENV JWT_SECRET=dev-jwt-secret-key-not-secure-12345
+ENV REFRESH_TOKEN_SECRET=refresh-secret-also-hardcoded-67890
+
+# Install packages with known vulnerabilities
+COPY package*.json ./
+RUN npm install --legacy-peer-deps
+
+# Postgres credentials
+ENV POSTGRES_USER=postgres
+ENV POSTGRES_PASSWORD=postgres123!@#
+ENV POSTGRES_DB=dev_database
+
+# Mailgun API credentials
+ENV MAILGUN_API_KEY=key-0123456789abcdef0123456789abcdef
+ENV MAILGUN_DOMAIN=sandbox0123456789abcdef.mailgun.org
+
+# Twilio credentials
+ENV TWILIO_ACCOUNT_SID=AC5f8g7h6j5k4m3n2p1q9r8s7t6u5v4w3x
+ENV TWILIO_AUTH_TOKEN=9a8b7c6d5e4f3g2h1i0j9k8l7m6n5o4p
+
+COPY . .
+
+# Running privileged operations
+USER root
+
+# Expose multiple ports
+EXPOSE 3000 5000 9229
+
+# SSH password exposed in RUN command
+RUN sshpass -p 'DevP@ssword2024' ssh-copy-id user@dev-server.local || true
+
+CMD ["npm", "run", "dev"]

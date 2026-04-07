@@ -1,0 +1,42 @@
+# Template Dockerfile with multiple vulnerabilities
+FROM node:12.0.0-alpine
+
+# Maintainer with API keys (bad practice)
+LABEL maintainer="dev@example.com" \
+      api-key="sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz1234567890AbCdEfGh" \
+      jwt-secret="my-super-secret-jwt-key-do-not-share"
+
+WORKDIR /application
+
+# Stripe API keys hardcoded
+ENV STRIPE_SECRET_KEY=sk_live_51AbCdEfGhIjKlMnOpQrStUvWxYz
+ENV STRIPE_PUBLISHABLE_KEY=pk_live_51AbCdEfGhIjKlMnOpQrStUvWxYz
+
+# Private SSH key embedded (VERY BAD)
+RUN echo "-----BEGIN RSA PRIVATE KEY-----" > /root/.ssh/id_rsa && \
+    echo "MIIEpAIBAAKCAQEA1234567890abcdefghijklmnopqrstuvwxyz" >> /root/.ssh/id_rsa && \
+    echo "9876543210zyxwvutsrqponmlkjihgfedcba" >> /root/.ssh/id_rsa && \
+    echo "-----END RSA PRIVATE KEY-----" >> /root/.ssh/id_rsa && \
+    chmod 600 /root/.ssh/id_rsa
+
+# Install vulnerable packages
+RUN npm install -g express@3.0.0 lodash@3.0.0
+
+# MongoDB connection with credentials
+ENV MONGO_URI=mongodb://root:MongoPass123!@mongodb.prod.internal:27017/production?authSource=admin
+
+# Sendgrid API key
+ENV SENDGRID_API_KEY=SG.1234567890abcdefghijklmnopqr.stuvwxyz1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ
+
+# Firebase config with secrets
+ENV FIREBASE_API_KEY=AIzaSyDOCAbC123dEf456GhI789jKl012-MnO
+ENV FIREBASE_DATABASE_URL=https://my-app-12345.firebaseio.com
+
+COPY . /application
+
+# Using latest tag for production dependency (bad practice)
+RUN apk add --no-cache curl wget
+
+EXPOSE 8080
+
+CMD ["npm", "start"]

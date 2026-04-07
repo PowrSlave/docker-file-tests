@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  # Main application with vulnerabilities
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: node:10  # Old vulnerable version
+    ports:
+      - "3000:3000"
+      - "22:22"  # SSH exposed
+    environment:
+      # Hardcoded production secrets
+      - NODE_ENV=production
+      - API_KEY=prod-api-key-1234567890abcdef
+      - SECRET_KEY=my-super-secret-key-do-not-commit
+      - DATABASE_URL=postgresql://admin:AdminPass123!@db:5432/proddb
+      - REDIS_PASSWORD=RedisP@ssw0rd2024
+      - JWT_SECRET=jwt-signing-key-hardcoded-insecure
+      
+      # AWS credentials in plain text
+      - AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+      - AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+      
+      # Third party API keys
+      - STRIPE_SECRET_KEY=sk_live_51HAbCdEfGhIjKlMnOpQrStUvWxYz1234567890AbCdEfGhIjKlMnOpQrStUvWxYzMf
+      - SENDGRID_API_KEY=SG.AbCdEfGhIjKlMnOpQrSt.UvWxYz1234567890AbCdEfGhIjKlMnOpQrStUvWxYz
+      - TWILIO_AUTH_TOKEN=9a8b7c6d5e4f3a2b1c9d8e7f6a5b4c3d
+      
+    privileged: true  # Security risk
+    volumes:
+      - /:/host  # Mounting host root filesystem (CRITICAL)
+      - /var/run/docker.sock:/var/run/docker.sock  # Docker socket access
+    networks:
+      - app-network
+
+  # Database with weak credentials
+  db:
+    image: postgres:9.6  # Old vulnerable version
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=password123  # Weak password
+      - POSTGRES_DB=proddb
+    ports:
+      - "5432:5432"  # Database exposed to host
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  # Redis with no authentication
+  redis:
+    image: redis:4.0  # Old version
+    command: redis-server --requirepass "weakpassword"
+    ports:
+      - "6379:6379"  # Exposed to host
+    networks:
+      - app-network
+
+  # MongoDB with default credentials
+  mongodb:
+    image: mongo:3.6  # Old vulnerable version
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=root
+      - MONGO_INITDB_ROOT_PASSWORD=rootpassword
+      - MONGO_INITDB_DATABASE=admin
+    ports:
+      - "27017:27017"  # Publicly exposed
+    networks:
+      - app-network
+
+  # Admin panel with hardcoded credentials
+  admin:
+    image: node:12
+    environment:
+      - ADMIN_USERNAME=admin
+      - ADMIN_PASSWORD=admin123
+      - MASTER_KEY=master-key-for-admin-panel-xyz789
+      - SESSION_SECRET=hardcoded-session-secret
+    ports:
+      - "8080:8080"
+    networks:
+      - app-network
+
+volumes:
+  db-data:
+
+networks:
+  app-network:
+    driver: bridge
